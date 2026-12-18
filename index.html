@@ -103,8 +103,10 @@ function addPlayer(n){n=cleanName(n);if(!n)return null;
  if(f)return f;S.players.push(n);return n;}
 
 // ---------- kolo ----------
-// Návnady len z ešte nepoužitých (nenaliatych) pív; ak ich nezostane dosť, z celého zoznamu.
-function cands(id){var rk=ranking(id),u=S.g.used||[];var free=rk.filter(function(x){return u.indexOf(x.b.id)<0;});return free.length?free:rk;}
+// Návnady najprv z nenaliatych pív; ak ich zostane menej ako 3, doplnia sa už použité (najpodobnejšie).
+function cands(id){var rk=ranking(id),u=S.g.used||[];
+ var free=rk.filter(function(x){return u.indexOf(x.b.id)<0;}),spent=rk.filter(function(x){return u.indexOf(x.b.id)>=0;});
+ return free.length>=3?free:free.concat(spent);}
 function pickReal(id){var g=S.g;g.real=id;var rk=cands(id);
  g.decoy=rk.length?rk[Math.floor(Math.random()*Math.min(2,rk.length))].b.id:null;}
 function startRound(){var g=S.g;if(!g.real||!g.decoy)return;
