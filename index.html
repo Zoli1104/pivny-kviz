@@ -55,6 +55,7 @@ var DEFAULT_BEERS=[
  {id:"b12",name:"Kelt",group:"lez",plato:11,abv:4.8,col:3,bit:4}
 ];
 var FB_CONFIG={apiKey:"AIzaSyCpXBf7cFs1ESmDjll5elkqJgk5OFsCDoA",authDomain:"pivny-kviz.firebaseapp.com",databaseURL:"https://pivny-kviz-default-rtdb.europe-west1.firebasedatabase.app",projectId:"pivny-kviz",storageBucket:"pivny-kviz.firebasestorage.app",messagingSenderId:"749127425502",appId:"1:749127425502:web:57be52ead95c2e0f74114f"};
+var BEER_VER=1;
 var S, showAns=false, confirmKey=null;
 var db=null, off=[], connected=false, ST=null, PL={}, lastSeen={}, ERR="";
 var hot=window.claude&&window.claude.hot;
@@ -69,6 +70,8 @@ function fix(){var d=defaults();if(!S||typeof S!=="object")S=d;
  if(!Array.isArray(S.g.used))S.g.used=[];
  if(!S.g.guesses)S.g.guesses={};
  if(!S.g.scores)S.g.scores={};
+ if(S.bv!==BEER_VER){var have={};S.beers.forEach(function(b){have[b.id]=1;});
+  DEFAULT_BEERS.forEach(function(b){if(!have[b.id])S.beers.push(Object.assign({},b));});S.bv=BEER_VER;}
  if(!S.tab)S.tab="game";
  if(S.role!=="host"&&S.role!=="player")S.role=null;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -219,7 +222,7 @@ function gameView(){
  if(S.beers.length<2)return [h("div",{class:"card"},"Pridaj aspoň dve piva v Nastaveniach.")];
  if(g.phase==="pick"){
   out.push(h("h2",{},"Kolo "+g.round+": čo si naliala?"));
-  var sorted=S.beers.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk");});
+  var sorted=S.beers.filter(function(b){return !b.decoyOnly;}).sort(function(a,b){return a.name.localeCompare(b.name,"sk");});
   out.push(h("div",{class:"grid"},sorted.map(function(b){var used=g.used.indexOf(b.id)>=0;
    return h("button",{class:"chip"+(g.real===b.id?" on":"")+(used?" used":""),onclick:function(){pickReal(b.id);save();render();}},b.name+(used?" ✓":""));})));
   if(g.real&&beer(g.real)){
@@ -289,6 +292,7 @@ function settingsView(){
   out.push(h("div",{class:"card"},
    h("div",{class:"row"},h("input",{type:"text",value:b.name,oninput:function(e){b.name=e.target.value;save();}}),
     h("button",{class:"mini fix",onclick:function(){S.beers=S.beers.filter(function(x){return x.id!==b.id;});save();render();}},"✕")),
+   h("label",{class:"lab",style:"display:flex;gap:8px;align-items:center"},h("input",{type:"checkbox",style:"width:auto;min-height:0",checked:!!b.decoyOnly,onchange:function(e){b.decoyOnly=e.target.checked;save();}}),"Len návnada (nenalievame ho)"),
    h("label",{class:"lab"},"Druh"),
    h("select",{onchange:function(e){b.group=e.target.value;save();}},Object.keys(GROUPS).map(function(k){return h("option",{value:k,selected:b.group===k},GROUPS[k]);})),
    h("div",{class:"g2"},numField(b,"plato","Stupňovitosť °",0.5),numField(b,"abv","Alkohol %",0.1),numField(b,"col","Farba 1–10",1),numField(b,"bit","Horkosť 1–10",1))));});
