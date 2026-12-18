@@ -100,7 +100,9 @@ function addPlayer(n){n=cleanName(n);if(!n)return null;
  if(f)return f;S.players.push(n);return n;}
 
 // ---------- kolo ----------
-function pickReal(id){var g=S.g;g.real=id;var rk=ranking(id);
+// Návnady len z ešte nepoužitých (nenaliatych) pív; ak ich nezostane dosť, z celého zoznamu.
+function cands(id){var rk=ranking(id),u=S.g.used||[];var free=rk.filter(function(x){return u.indexOf(x.b.id)<0;});return free.length?free:rk;}
+function pickReal(id){var g=S.g;g.real=id;var rk=cands(id);
  g.decoy=rk.length?rk[Math.floor(Math.random()*Math.min(2,rk.length))].b.id:null;}
 function startRound(){var g=S.g;if(!g.real||!g.decoy)return;
  g.order=Math.random()<0.5?[g.real,g.decoy]:[g.decoy,g.real];g.phase="guess";g.guesses={};showAns=false;
@@ -221,7 +223,7 @@ function gameView(){
   out.push(h("div",{class:"grid"},sorted.map(function(b){var used=g.used.indexOf(b.id)>=0;
    return h("button",{class:"chip"+(g.real===b.id?" on":"")+(used?" used":""),onclick:function(){pickReal(b.id);save();render();}},b.name+(used?" ✓":""));})));
   if(g.real&&beer(g.real)){
-   var rk=ranking(g.real),top=rk.slice(0,3);
+   var rk=cands(g.real),top=rk.slice(0,3);
    out.push(h("div",{class:"card"},h("h3",{},"Návnada – najpodobnejšie z vášho zoznamu"),
     top.map(function(x){return h("button",{class:"cand"+(g.decoy===x.b.id?" on":""),onclick:function(){g.decoy=x.b.id;save();render();}},h("span",{},x.b.name),h("small",{},pct(x.d)+" % podobné"));}),
     h("label",{class:"lab"},"Alebo iná návnada"),
