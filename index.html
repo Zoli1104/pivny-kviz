@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pivný kvíz</title>
+<style>
+:root{--bg:#14110d;--card:#221c14;--card2:#2d2519;--tx:#f4ecdd;--mut:#b5a78f;--ac:#f2a93b;--acx:#1b1408;--ok:#5fc77a;--bad:#ef6b5b;--ln:#3a3022}
+@media (prefers-color-scheme:light){:root{--bg:#fbf6ea;--card:#fff;--card2:#f3ead6;--tx:#2a2218;--mut:#6f6048;--ac:#b8741a;--acx:#fff;--ok:#237a3b;--bad:#b3392b;--ln:#e3d7bb}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-text-size-adjust:100%}
+#app{max-width:560px;margin:0 auto;padding:12px 14px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+header h1{font-size:20px;margin:0}.who{font-size:13px;color:var(--mut)}
+h2{font-size:19px;margin:14px 0 8px}h3{font-size:15px;margin:0 0 8px;color:var(--mut);font-weight:600}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px;margin:10px 0}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--card2);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;min-height:46px;cursor:pointer;text-align:center}
+button.pri{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+button.link{background:none;border:0;color:var(--mut);padding:6px;min-height:0;text-decoration:underline;font-size:13px}
+input,select{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px;width:100%;min-height:44px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.fix{flex:0 0 auto}
+.chip.on,.cand.on,.opt.on,.mini.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:700}
+.chip.used{opacity:.5}.cand{display:flex;justify-content:space-between;width:100%;margin-bottom:6px;text-align:left}.cand small{opacity:.8}
+.opt{display:block;width:100%;margin:10px 0;padding:22px 14px;font-size:20px;font-weight:700}
+.big{font-size:26px;font-weight:800;text-align:center;margin:8px 0}.ok{color:var(--ok)}.bad{color:var(--bad)}.mut{color:var(--mut);font-size:14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tabs .on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:700}
+.pl{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--ln)}.pl:first-child{border-top:0}.pl .n{flex:1;font-weight:600}.mini{min-width:64px;padding:12px 10px;font-weight:700}.optbig{font-size:22px;font-weight:800}
+.sb .pl .pts{font-weight:800;font-size:18px}.lab{font-size:12px;color:var(--mut);display:block;margin:6px 0 2px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+(function(){
+"use strict";
+var KEY="pivny-kviz-v1";
+var GROUPS={lez:"svetlý ležák",psen:"pšeničné",med:"medové / ochutené",tmave:"tmavé",ine:"iné"};
+// Údaje sú odhad (z etikiet a pamäte) – v Nastaveniach sa dajú opraviť.
+var DEFAULT_BEERS=[
+ {id:"b1",name:"Primátor Weizen",group:"psen",plato:12,abv:4.8,col:3,bit:2},
+ {id:"b2",name:"Budweiser Budvar Original",group:"lez",plato:12,abv:5.0,col:3,bit:5},
+ {id:"b3",name:"Radegast Ryze 12",group:"lez",plato:12,abv:5.0,col:4,bit:7},
+ {id:"b4",name:"Bakalář Medový speciál",group:"med",plato:11,abv:4.6,col:4,bit:3},
+ {id:"b5",name:"Samson 11",group:"lez",plato:11,abv:4.7,col:3,bit:5},
+ {id:"b6",name:"Staropramen Smíchov",group:"lez",plato:11,abv:4.8,col:3,bit:4},
+ {id:"b7",name:"Mustang 11",group:"lez",plato:11,abv:4.6,col:3,bit:4},
+ {id:"b8",name:"Bernard Extra hořký 12",group:"lez",plato:12,abv:5.0,col:4,bit:7},
+ {id:"b9",name:"Černá Hora 11 Páter",group:"lez",plato:11,abv:4.6,col:4,bit:4},
+ {id:"b10",name:"Rohozec Skalák 11",group:"lez",plato:11,abv:4.8,col:3,bit:4},
+ {id:"b11",name:"Ježek 11",group:"lez",plato:11,abv:4.8,col:4,bit:4},
+ {id:"b12",name:"Kelt",group:"lez",plato:11,abv:4.8,col:3,bit:4}
+];
+var FB_CONFIG={apiKey:"AIzaSyCpXBf7cFs1ESmDjll5elkqJgk5OFsCDoA",authDomain:"pivny-kviz.firebaseapp.com",databaseURL:"https://pivny-kviz-default-rtdb.europe-west1.firebasedatabase.app",projectId:"pivny-kviz",storageBucket:"pivny-kviz.firebasestorage.app",messagingSenderId:"749127425502",appId:"1:749127425502:web:57be52ead95c2e0f74114f"};
+var S, showAns=false, confirmKey=null;
+var db=null, off=[], connected=false, ST=null, PL={}, lastSeen={}, ERR="";
+var hot=window.claude&&window.claude.hot;
+
+function newG(round,scores){return {round:round,phase:"pick",real:null,decoy:null,order:null,guesses:{},scores:scores||{},used:[]};}
+function defaults(){return {role:null,name:"",hcode:null,pcode:null,pid:null,tab:"game",beers:DEFAULT_BEERS.map(function(b){return Object.assign({},b);}),players:[],g:newG(1,{}),pick:null};}
+function loadLS(){try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}}
+function fix(){var d=defaults();if(!S||typeof S!=="object")S=d;
+ if(!Array.isArray(S.beers)||!S.beers.length)S.beers=d.beers;
+ if(!Array.isArray(S.players))S.players=[];
+ if(!S.g||typeof S.g!=="object")S.g=d.g;
+ if(!Array.isArray(S.g.used))S.g.used=[];
+ if(!S.g.guesses)S.g.guesses={};
+ if(!S.g.scores)S.g.scores={};
+ if(!S.tab)S.tab="game";
+ if(S.role!=="host"&&S.role!=="player")S.role=null;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function uid(){return "b"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);}
+
+function h(tag,attrs){
+ var e=document.createElement(tag),a=attrs||{};
+ Object.keys(a).forEach(function(k){var v=a[k];if(v==null||v===false)return;
+  if(k==="class")e.className=v;else if(k.indexOf("on")===0)e.addEventListener(k.slice(2),v);
+  else if(k==="value")e.value=v;else e.setAttribute(k,v===true?"":v);});
+ for(var i=2;i<arguments.length;i++){(function add(c){
+  if(c==null||c===false)return;if(Array.isArray(c)){c.forEach(add);return;}
+  e.append(c.nodeType?c:document.createTextNode(String(c)));})(arguments[i]);}
+ return e;}
+
+// ---------- logika podobnosti ----------
+function beer(id){return S.beers.filter(function(b){return b.id===id;})[0]||null;}
+function bn(id){var b=beer(id);return b?b.name:"?";}
+function dist(a,b){var d=a.group===b.group?0:6;
+ d+=Math.abs(a.plato-b.plato)*1+Math.abs(a.abv-b.abv)*2+Math.abs(a.col-b.col)*0.8+Math.abs(a.bit-b.bit)*0.7;return d;}
+function ranking(id){var r=beer(id);if(!r)return[];
+ return S.beers.filter(function(b){return b.id!==id;}).map(function(b){return {b:b,d:dist(r,b)};}).sort(function(x,y){return x.d-y.d;});}
+function pct(d){return Math.round(100*Math.exp(-d/8));}
+
+// ---------- hráči ----------
+function cleanName(x){return String(x==null?"":x).replace(/[.$#\[\]\/]/g,"").replace(/\s+/g," ").trim().slice(0,24);}
+function addPlayer(n){n=cleanName(n);if(!n)return null;
+ var low=n.toLowerCase(),f=S.players.filter(function(p){return p.toLowerCase()===low;})[0];
+ if(f)return f;S.players.push(n);return n;}
+
+// ---------- kolo ----------
+function pickReal(id){var g=S.g;g.real=id;var rk=ranking(id);
+ g.decoy=rk.length?rk[Math.floor(Math.random()*Math.min(2,rk.length))].b.id:null;}
+function startRound(){var g=S.g;if(!g.real||!g.decoy)return;
+ g.order=Math.random()<0.5?[g.real,g.decoy]:[g.decoy,g.real];g.phase="guess";g.guesses={};showAns=false;
+ if(g.used.indexOf(g.real)<0)g.used.push(g.real);done();}
+function cancelRound(){var g=S.g;g.phase="pick";g.guesses={};g.order=null;g.used=g.used.filter(function(x){return x!==g.real;});done();}
+function reveal(){var g=S.g;if(g.phase!=="guess")return;var a=g.order.indexOf(g.real);
+ S.players.forEach(function(p){if(g.guesses[p]===a)g.scores[p]=(g.scores[p]||0)+1;});g.phase="reveal";done();}
+function nextRound(){var g=S.g;g.round++;g.phase="pick";g.real=null;g.decoy=null;g.order=null;g.guesses={};showAns=false;done();}
+function newGame(){S.g=newG(1,{});done();}
+function done(){save();pub();render();}
+
+// ---------- živé pripojenie (Firebase) ----------
+function code(){return S.role==="host"?S.hcode:S.role==="player"?S.pcode:null;}
+function initFirebase(){try{if(window.firebase){if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);db=firebase.database();}}catch(e){db=null;}}
+function gref(p){return db.ref("games/"+code()+(p?"/"+p:""));}
+function detach(){off.forEach(function(f){try{f();}catch(e){}});off=[];connected=false;ST=null;PL={};}
+function listen(ref,ev,fn){ref.on(ev,fn);off.push(function(){ref.off(ev,fn);});}
+function live(){detach();if(!db||!code())return;
+ listen(db.ref(".info/connected"),"value",function(sn){connected=!!sn.val();
+  if(connected&&S.role==="player")announce();
+  if(connected&&S.role==="host")pub();
+  render(true);});
+ if(S.role==="host")listen(gref("players"),"value",onPlayers);
+ else listen(gref("state"),"value",function(sn){ST=sn.val();render(true);});}
+function announce(){if(!db||S.role!=="player"||!code())return;var r=gref("players/"+S.pid),pk=S.pick||{r:0,k:-1};
+ r.update({name:S.name,r:pk.r,k:pk.k,on:true,t:Date.now()}).catch(function(){});
+ r.onDisconnect().update({on:false});}
+function pub(){if(!db||S.role!=="host"||!code())return;var g=S.g;
+ var st={r:g.round,p:g.phase,o:g.order?g.order.map(bn):null,s:g.scores,t:Date.now()};
+ if(g.phase==="reveal"&&g.order)st.a=g.order.indexOf(g.real);
+ gref("state").set(st).catch(function(){});}
+function onPlayers(sn){var v=sn.val()||{};PL=v;
+ Object.keys(v).forEach(function(pid){var p=v[pid]||{};var c=addPlayer(p.name);if(!c)return;
+  var key=p.r+":"+p.k;
+  if(lastSeen[pid]!==key){lastSeen[pid]=key;
+   if(S.g.phase==="guess"&&p.r===S.g.round&&(p.k===0||p.k===1))S.g.guesses[c]=p.k;}});
+ save();render(true);}
+function onlineMap(){var o={};Object.keys(PL).forEach(function(pid){var p=PL[pid]||{};if(p.on)o[cleanName(p.name).toLowerCase()]=true;});return o;}
+function genCode(){var A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",t="";for(var i=0;i<4;i++)t+=A.charAt(Math.floor(Math.random()*A.length));return t;}
+function createGame(){var tries=0;
+ function begin(c){S.role="host";S.hcode=c;S.g=newG(1,{});S.players=[];lastSeen={};save();live();pub();render();}
+ (function attempt(){var c=genCode();if(!db){ERR="";begin(null);return;}
+  db.ref("games/"+c+"/state").once("value").then(function(sn){if(sn.val()&&tries++<6)return attempt();begin(c);})
+   .catch(function(){ERR="Bez pripojenia: hra pobeží len na tomto mobile.";begin(null);});})();}
+function joinGame(c,name){c=String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"");name=cleanName(name);
+ if(!c||!name){ERR="Zadaj kód hry aj svoje meno.";render();return;}
+ if(!db){ERR="Bez internetu sa nedá pripojiť.";render();return;}
+ db.ref("games/"+c+"/state").once("value").then(function(sn){
+  if(!sn.val()){ERR="Hra s kódom "+c+" neexistuje.";render();return;}
+  ERR="";S.role="player";S.pcode=c;S.name=name;S.pick=null;if(!S.pid)S.pid="p"+Date.now().toString(36)+Math.floor(Math.random()*1e5).toString(36);
+  save();live();render();})
+ .catch(function(){ERR="Nepodarilo sa pripojiť. Skontroluj internet.";render();});}
+function leave(){S.role=null;ERR="";detach();save();render();}
+
+// ---------- pohľady ----------
+function scoreboard(scores,names){
+ var seen={},rows=[];
+ names.forEach(function(n){if(!seen[n]){seen[n]=1;rows.push([n,scores[n]||0]);}});
+ Object.keys(scores).forEach(function(n){if(!seen[n]){seen[n]=1;rows.push([n,scores[n]||0]);}});
+ rows.sort(function(a,b){return b[1]-a[1];});
+ return h("div",{class:"card sb"},h("h3",{},"Skóre"),
+  rows.length?rows.map(function(r,i){return h("div",{class:"pl"},h("span",{class:"mut"},(i+1)+"."),h("span",{class:"n"},r[0]),h("span",{class:"pts"},r[1]));}):h("div",{class:"mut"},"Zatiaľ žiadni hráči."));}
+
+function header(){
+ var lab=S.role==="host"?"Hostiteľ":S.role==="player"?("Hráč: "+S.name):"";
+ return h("header",{},h("h1",{},"🍺 Pivný kvíz"),
+  S.role?h("div",{class:"who"},lab+" ",h("button",{class:"link",onclick:leave},"zmeniť")):null);}
+
+function entryView(){
+ var cin=h("input",{type:"text",maxlength:"4",placeholder:"KÓD",autocapitalize:"characters",autocomplete:"off",value:S.pcode||"",style:"text-transform:uppercase;letter-spacing:4px;font-weight:700;text-align:center"});
+ var nin=h("input",{type:"text",maxlength:"24",placeholder:"Tvoje meno",autocomplete:"off",value:S.name||""});
+ var out=[header(),
+  h("div",{class:"card"},h("h2",{style:"margin-top:0"},"Hostiteľ (nalieva pivo)"),
+   h("button",{class:"pri",style:"width:100%",onclick:createGame},"Vytvoriť novú hru"),
+   (S.hcode||S.g.round>1||S.players.length)?h("div",{style:"height:8px"}):null,
+   (S.hcode)?h("button",{style:"width:100%",onclick:function(){S.role="host";save();live();pub();render();}},"Pokračovať v hre "+S.hcode):null),
+  h("div",{class:"card"},h("h2",{style:"margin-top:0"},"Hráč (hádam)"),cin,h("div",{style:"height:8px"}),nin,h("div",{style:"height:8px"}),
+   h("button",{class:"pri",style:"width:100%",onclick:function(){joinGame(cin.value,nin.value);}},"Pripojiť sa")),
+  ERR?h("div",{class:"bad",style:"margin:6px 2px"},ERR):null];
+ return out;}
+
+function playerView(){
+ var out=[header()],g=ST;
+ out.push(h("div",{class:"mut",style:"margin:4px 2px"},connected?"Pripojený, hra "+S.pcode:"Pripájam sa…"));
+ if(!g){out.push(h("div",{class:"card"},h("div",{class:"big"},"Čakám na hostiteľa…"),h("div",{class:"mut",style:"text-align:center"},"Hostiteľ ešte nespustil kolo.")));return out;}
+ var mine=S.pick&&S.pick.r===g.r?S.pick.k:-1;
+ if(g.p==="guess"&&g.o){
+  out.push(h("h2",{},"Kolo "+g.r+": ktoré pivo je to?"));
+  g.o.forEach(function(nm,i){out.push(h("button",{class:"opt"+(mine===i?" on":""),onclick:function(){S.pick={r:g.r,k:i};save();announce();render();}},String(nm)));});
+  out.push(h("div",{class:"mut",style:"text-align:center"},mine>=0?"Tip odoslaný. Môžeš ho zmeniť.":"Ťukni na jednu možnosť."));
+ }else if(g.p==="reveal"&&g.o){
+  var a=g.a;out.push(h("h2",{},"Kolo "+g.r+" – odhalenie"));
+  out.push(h("div",{class:"card"},h("div",{class:"mut",style:"text-align:center"},"Správne bolo"),h("div",{class:"big"},String(g.o[a])),
+   mine<0?h("div",{class:"mut",style:"text-align:center"},"Tentoraz si netipoval."):
+   h("div",{class:"big "+(mine===a?"ok":"bad")},mine===a?"✔ Správne! +1 bod":"✘ Nabudúce")));
+ }else{out.push(h("div",{class:"card"},h("div",{class:"big"},"Hostiteľ vyberá pivo…"),h("div",{class:"mut",style:"text-align:center"},"Pripravte sa na ďalšie kolo.")));}
+ out.push(scoreboard(g.s||{},[S.name]));
+ return out;}
+
+// --- hostiteľ ---
+function hostView(){
+ var out=[header(),h("div",{class:"tabs"},
+  h("button",{class:S.tab==="game"?"on":"",onclick:function(){S.tab="game";save();render();}},"Hra"),
+  h("button",{class:S.tab==="set"?"on":"",onclick:function(){S.tab="set";save();render();}},"Nastavenia"))];
+ 
+ out.push(S.hcode?h("div",{class:"card"},h("div",{class:"mut",style:"text-align:center"},"Kód hry (zadajú ho hráči)"),
+   h("div",{class:"big",style:"letter-spacing:6px;font-size:34px"},S.hcode),
+   h("div",{class:"mut",style:"text-align:center"},connected?"Pripojené, hráči sa môžu pridať.":"Pripájam sa…")):
+  h("div",{class:"mut",style:"margin:6px 2px"},"Offline režim: tipy zapisuješ ručne na tomto mobile."));
+ return out.concat(S.tab==="set"?settingsView():gameView());}
+
+function gameView(){
+ var g=S.g,out=[];
+ if(S.beers.length<2)return [h("div",{class:"card"},"Pridaj aspoň dve piva v Nastaveniach.")];
+ if(g.phase==="pick"){
+  out.push(h("h2",{},"Kolo "+g.round+": čo si naliala?"));
+  var sorted=S.beers.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk");});
+  out.push(h("div",{class:"grid"},sorted.map(function(b){var used=g.used.indexOf(b.id)>=0;
+   return h("button",{class:"chip"+(g.real===b.id?" on":"")+(used?" used":""),onclick:function(){pickReal(b.id);save();render();}},b.name+(used?" ✓":""));})));
+  if(g.real&&beer(g.real)){
+   var rk=ranking(g.real),top=rk.slice(0,3);
+   out.push(h("div",{class:"card"},h("h3",{},"Návnada – najpodobnejšie z vášho zoznamu"),
+    top.map(function(x){return h("button",{class:"cand"+(g.decoy===x.b.id?" on":""),onclick:function(){g.decoy=x.b.id;save();render();}},h("span",{},x.b.name),h("small",{},pct(x.d)+" % podobné"));}),
+    h("label",{class:"lab"},"Alebo iná návnada"),
+    h("select",{onchange:function(e){if(e.target.value){g.decoy=e.target.value;save();render();}}},
+     h("option",{value:""},"Vybrať inú…"),rk.slice(3).map(function(x){return h("option",{value:x.b.id},x.b.name+" ("+pct(x.d)+" %)");}))));
+   out.push(h("button",{class:"pri",style:"width:100%",disabled:!g.decoy,onclick:startRound},"Spustiť kolo ▶"));}
+ }else if(g.phase==="guess"){
+  out.push(h("h2",{},"Kolo "+g.round+": hádanie"));
+  out.push(h("div",{class:"card"},h("h3",{},"Možnosti pre hráčov"),
+   g.order.map(function(id,i){var right=showAns&&id===g.real;
+    return h("div",{class:"pl"},h("strong",{class:"optbig"},"ABCD".charAt(i)),h("span",{class:"n optbig"},bn(id)),right?h("span",{class:"ok"},"✔ správne"):null);}),
+   h("button",{class:"link",onclick:function(){showAns=!showAns;render();}},showAns?"Skryť správnu":"👁 Ukázať správnu (len pre teba)")));
+  var got=0,on=onlineMap();
+  out.push(h("div",{class:"card"},h("h3",{},"Tipy hráčov"),
+   S.players.length?S.players.map(function(p){var k=g.guesses[p];if(k!==undefined)got++;
+    return h("div",{class:"pl"},h("span",{class:"n"},p+(on[p.toLowerCase()]?" 📱":"")),
+     [0,1].map(function(i){return h("button",{class:"mini"+(k===i?" on":""),onclick:function(){if(g.guesses[p]===i)delete g.guesses[p];else g.guesses[p]=i;save();render();}},"ABCD".charAt(i));}));
+   }):h("div",{class:"mut"},"Zatiaľ nikto. Pridaj hráčov dole pod skóre.")));
+  out.push(h("button",{class:"pri",style:"width:100%",onclick:reveal},"Odhaliť ("+got+"/"+S.players.length+" tipov)"));
+  out.push(h("div",{style:"text-align:center"},h("button",{class:"link",onclick:cancelRound},"← späť na výber piva")));
+ }else{
+  var a=g.order.indexOf(g.real);
+  out.push(h("h2",{},"Kolo "+g.round+" – odhalenie"));
+  out.push(h("div",{class:"card"},h("div",{class:"mut",style:"text-align:center"},"Správne bolo"),h("div",{class:"big"},bn(g.real)),
+   h("div",{class:"mut",style:"text-align:center"},"Návnada: "+bn(g.decoy)),
+   S.players.map(function(p){var k=g.guesses[p];var okk=k===a;
+    return h("div",{class:"pl"},h("span",{class:"n"},p),h("span",{class:"mut"},k===undefined?"bez tipu":bn(g.order[k])),
+     h("strong",{class:k===undefined?"mut":okk?"ok":"bad"},k===undefined?"–":okk?"✔ +1":"✘"));})));
+  out.push(h("button",{class:"pri",style:"width:100%",onclick:nextRound},"Ďalšie kolo ▶"));
+ }
+ out.push(scoreboard(g.scores,S.players));
+ out.push(addRow());
+ return out;}
+
+function addRow(){
+ var pin=h("input",{type:"text",maxlength:"24",placeholder:"Pridať hráča (meno)"});
+ function go(){if(addPlayer(pin.value)){save();render();}}
+ pin.addEventListener("keydown",function(e){if(e.key==="Enter")go();});
+ return h("div",{class:"card"},h("div",{class:"row"},pin,h("button",{class:"fix",onclick:go},"Pridať")));}
+
+function twoStep(key,label,fn){
+ return h("button",{style:"width:100%;margin-top:8px",onclick:function(){
+  if(confirmKey===key){confirmKey=null;fn();}
+  else{confirmKey=key;render();setTimeout(function(){if(confirmKey===key){confirmKey=null;render(true);}},4000);}}},
+  confirmKey===key?"Naozaj? Ťukni ešte raz":label);}
+
+function numField(b,key,label,step){
+ return h("div",{},h("label",{class:"lab"},label),
+  h("input",{type:"number",inputmode:"decimal",step:String(step),value:String(b[key]),oninput:function(e){var v=parseFloat(e.target.value);if(!isNaN(v)){b[key]=v;save();}}}));}
+
+function settingsView(){
+ var out=[];
+ var pin=h("input",{type:"text",maxlength:"24",placeholder:"Meno hráča"});
+ out.push(h("div",{class:"card"},h("h3",{},"Hráči"),
+  S.players.map(function(p){return h("div",{class:"pl"},h("span",{class:"n"},p),
+   h("button",{class:"mini fix",onclick:function(){S.players=S.players.filter(function(x){return x!==p;});delete S.g.guesses[p];
+    if(db&&S.hcode)Object.keys(PL).forEach(function(pid){if(cleanName((PL[pid]||{}).name)===p)db.ref("games/"+S.hcode+"/players/"+pid).remove().catch(function(){});});
+    save();render();}},"✕"));}),
+  h("div",{class:"row",style:"margin-top:8px"},pin,h("button",{class:"fix",onclick:function(){if(addPlayer(pin.value)){save();render();}}},"Pridať"))));
+ out.push(h("h2",{},"Pivá"));
+ out.push(h("div",{class:"mut"},"Údaje sú odhad. Oprav ich podľa etikety, ovplyvňujú výber návnady."));
+ S.beers.forEach(function(b){
+  out.push(h("div",{class:"card"},
+   h("div",{class:"row"},h("input",{type:"text",value:b.name,oninput:function(e){b.name=e.target.value;save();}}),
+    h("button",{class:"mini fix",onclick:function(){S.beers=S.beers.filter(function(x){return x.id!==b.id;});save();render();}},"✕")),
+   h("label",{class:"lab"},"Druh"),
+   h("select",{onchange:function(e){b.group=e.target.value;save();}},Object.keys(GROUPS).map(function(k){return h("option",{value:k,selected:b.group===k},GROUPS[k]);})),
+   h("div",{class:"g2"},numField(b,"plato","Stupňovitosť °",0.5),numField(b,"abv","Alkohol %",0.1),numField(b,"col","Farba 1–10",1),numField(b,"bit","Horkosť 1–10",1))));});
+ out.push(h("button",{class:"pri",style:"width:100%",onclick:function(){S.beers.push({id:uid(),name:"Nové pivo",group:"lez",plato:11,abv:4.8,col:3,bit:4});save();render();}},"+ Pridať pivo"));
+ out.push(h("div",{class:"card"},h("h3",{},"Obnovenie"),
+  twoStep("ng","Nová hra (vynuluje skóre a kolá)",function(){newGame();}),
+  twoStep("rb","Vrátiť pôvodný zoznam pív",function(){S.beers=DEFAULT_BEERS.map(function(b){return Object.assign({},b);});S.g.real=null;S.g.decoy=null;done();})));
+ return out;}
+
+function view(){return !S.role?entryView():S.role==="host"?hostView():playerView();}
+function render(soft){
+ if(soft){var ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;}
+ var app=document.getElementById("app");app.replaceChildren.apply(app,view());}
+
+function start(d){
+ S=(d&&d.S)||loadLS()||defaults();fix();
+ if(hot&&hot.snapshot)hot.snapshot(function(){return {S:S};});
+ initFirebase();render();if(S.role)live();}
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
+})();
+</script>
+</body>
+</html>
