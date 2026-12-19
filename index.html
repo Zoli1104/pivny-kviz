@@ -52,10 +52,18 @@ var DEFAULT_BEERS=[
  {id:"b9",name:"Černá Hora 11 Páter",group:"lez",plato:11,abv:4.6,col:4,bit:4},
  {id:"b10",name:"Rohozec Skalák 11",group:"lez",plato:11,abv:4.8,col:3,bit:4},
  {id:"b11",name:"Ježek 11",group:"lez",plato:11,abv:4.8,col:4,bit:4},
- {id:"b12",name:"Kelt",group:"lez",plato:11,abv:4.8,col:3,bit:4}
+ {id:"b12",name:"Kelt",group:"lez",plato:11,abv:4.8,col:3,bit:4},
+ {id:"b13",name:"Bakalář Svatováclavský speciál",group:"lez",plato:12,abv:5.0,col:3,bit:6},
+ {id:"b14",name:"Svijany Svijanská desítka",group:"lez",plato:10,abv:4.0,col:3,bit:4},
+ {id:"b15",name:"Staropramen Premium",group:"lez",plato:12,abv:5.0,col:3,bit:4},
+ {id:"b16",name:"Krušovice Ležák",group:"lez",plato:12,abv:5.0,col:4,bit:7},
+ {id:"b17",name:"Zlatý Bažant '73",group:"lez",plato:12,abv:4.5,col:3,bit:5},
+ {id:"b18",name:"Kozel 10",group:"lez",plato:10,abv:4.0,col:3,bit:4},
+ {id:"b19",name:"Bernard Světlý ležák 11",group:"lez",plato:11,abv:4.6,col:3,bit:4},
+ {id:"b20",name:"Pražačka Světlá desítka",group:"lez",plato:10,abv:4.0,col:3,bit:4}
 ];
 var FB_CONFIG={apiKey:"AIzaSyCpXBf7cFs1ESmDjll5elkqJgk5OFsCDoA",authDomain:"pivny-kviz.firebaseapp.com",databaseURL:"https://pivny-kviz-default-rtdb.europe-west1.firebasedatabase.app",projectId:"pivny-kviz",storageBucket:"pivny-kviz.firebasestorage.app",messagingSenderId:"749127425502",appId:"1:749127425502:web:57be52ead95c2e0f74114f"};
-var BEER_VER=1;
+var BEER_VER=2;
 var S, showAns=false, confirmKey=null;
 var db=null, off=[], connected=false, ST=null, PL={}, lastSeen={}, ERR="";
 var hot=window.claude&&window.claude.hot;
