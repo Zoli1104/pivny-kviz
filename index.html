@@ -60,10 +60,12 @@ var DEFAULT_BEERS=[
  {id:"b17",name:"Zlatý Bažant '73",group:"lez",plato:12,abv:4.5,col:3,bit:5},
  {id:"b18",name:"Kozel 10",group:"lez",plato:10,abv:4.0,col:3,bit:4},
  {id:"b19",name:"Bernard Světlý ležák 11",group:"lez",plato:11,abv:4.6,col:3,bit:4},
- {id:"b20",name:"Pražačka Světlá desítka",group:"lez",plato:10,abv:4.0,col:3,bit:4}
+ {id:"b20",name:"Pražačka Světlá desítka",group:"lez",plato:10,abv:4.0,col:3,bit:4},
+ {id:"b21",name:"Corgoň 10",group:"lez",plato:10,abv:4.0,col:3,bit:4},
+ {id:"b22",name:"Heineken",group:"lez",plato:11.5,abv:5.0,col:2,bit:4}
 ];
 var FB_CONFIG={apiKey:"AIzaSyCpXBf7cFs1ESmDjll5elkqJgk5OFsCDoA",authDomain:"pivny-kviz.firebaseapp.com",databaseURL:"https://pivny-kviz-default-rtdb.europe-west1.firebasedatabase.app",projectId:"pivny-kviz",storageBucket:"pivny-kviz.firebasestorage.app",messagingSenderId:"749127425502",appId:"1:749127425502:web:57be52ead95c2e0f74114f"};
-var BEER_VER=2;
+var BEER_VER=3;
 var S, showAns=false, confirmKey=null;
 var db=null, off=[], connected=false, ST=null, PL={}, lastSeen={}, ERR="";
 var hot=window.claude&&window.claude.hot;
